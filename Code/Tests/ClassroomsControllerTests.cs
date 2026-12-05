@@ -45,6 +45,75 @@ public class ClassroomsControllerTests
     }
 
     [Fact]
+    public async Task Get_WithoutHasProjector_ReturnsAllClassrooms()
+    {
+        using var db = TestDb.Create();
+        db.Classrooms.AddRange(
+            new Classroom { Number = "101", Capacity = 30, HasProjector = false },
+            new Classroom { Number = "102", Capacity = 50, HasProjector = true });
+        await db.SaveChangesAsync();
+        var controller = new ClassroomsController(db);
+
+        var result = await controller.Get();
+
+        var classrooms = Assert.IsAssignableFrom<IEnumerable<Classroom>>(
+            Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(2, classrooms.Count());
+    }
+
+    [Fact]
+    public async Task Get_ByHasProjectorTrue_ReturnsOnlyClassroomsWithProjector()
+    {
+        using var db = TestDb.Create();
+        db.Classrooms.AddRange(
+            new Classroom { Number = "101", Capacity = 30, HasProjector = false },
+            new Classroom { Number = "102", Capacity = 50, HasProjector = true });
+        await db.SaveChangesAsync();
+        var controller = new ClassroomsController(db);
+
+        var result = await controller.Get(hasProjector: true);
+
+        var classrooms = Assert.IsAssignableFrom<IEnumerable<Classroom>>(
+            Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(new[] { "102" }, classrooms.Select(c => c.Number));
+    }
+
+    [Fact]
+    public async Task Get_ByHasProjectorFalse_ReturnsOnlyClassroomsWithoutProjector()
+    {
+        using var db = TestDb.Create();
+        db.Classrooms.AddRange(
+            new Classroom { Number = "101", Capacity = 30, HasProjector = false },
+            new Classroom { Number = "102", Capacity = 50, HasProjector = true });
+        await db.SaveChangesAsync();
+        var controller = new ClassroomsController(db);
+
+        var result = await controller.Get(hasProjector: false);
+
+        var classrooms = Assert.IsAssignableFrom<IEnumerable<Classroom>>(
+            Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(new[] { "101" }, classrooms.Select(c => c.Number));
+    }
+
+    [Fact]
+    public async Task Get_ByHasProjectorAndMinCapacity_AppliesBothFilters()
+    {
+        using var db = TestDb.Create();
+        db.Classrooms.AddRange(
+            new Classroom { Number = "101", Capacity = 30, HasProjector = true },
+            new Classroom { Number = "102", Capacity = 50, HasProjector = true },
+            new Classroom { Number = "103", Capacity = 60, HasProjector = false });
+        await db.SaveChangesAsync();
+        var controller = new ClassroomsController(db);
+
+        var result = await controller.Get(minCapacity: 40, hasProjector: true);
+
+        var classrooms = Assert.IsAssignableFrom<IEnumerable<Classroom>>(
+            Assert.IsType<OkObjectResult>(result).Value);
+        Assert.Equal(new[] { "102" }, classrooms.Select(c => c.Number));
+    }
+
+    [Fact]
     public async Task CreateBooking_ReturnsConflict_WhenTimeOverlaps()
     {
         // Arrange

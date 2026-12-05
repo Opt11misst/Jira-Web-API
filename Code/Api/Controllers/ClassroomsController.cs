@@ -21,11 +21,13 @@ namespace Api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get(int? minCapacity = null)
+        public async Task<IActionResult> Get(int? minCapacity = null, bool? hasProjector = null)
         {
             IQueryable<Classroom> query = db.Classrooms;
             if (minCapacity.HasValue)
                 query = query.Where(c => c.Capacity >= minCapacity.Value);
+            if (hasProjector.HasValue)
+                query = query.Where(c => c.HasProjector == hasProjector.Value);
 
             return Ok(await query.ToListAsync());
         }
