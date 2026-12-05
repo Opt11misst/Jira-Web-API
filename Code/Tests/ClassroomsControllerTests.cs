@@ -12,7 +12,7 @@ public class ClassroomsControllerTests
     public async Task CreateClassroom_ReturnsCreatedResult_WhenDataIsValid()
     {
         // Arrange - ініціалізуємо контролер та тестову аудиторію
-        var controller = new ClassroomsController();
+        var controller = new ClassroomsController(TestDb.Create());
         var newClassroom = new Classroom { Number = "404a", Capacity = 50, HasProjector = true };
 
         // Act - викликаємо асинхронний метод Post
@@ -27,7 +27,7 @@ public class ClassroomsControllerTests
     public async Task Get_ByCapacity_ReturnsFilteredClassrooms()
     {
         // Arrange - створюємо контролер і додаємо дві різні аудиторії
-        var controller = new ClassroomsController();
+        var controller = new ClassroomsController(TestDb.Create());
         await controller.Post(new Classroom { Number = "101", Capacity = 30, HasProjector = false });
         await controller.Post(new Classroom { Number = "102", Capacity = 50, HasProjector = true });
 
@@ -48,7 +48,7 @@ public class ClassroomsControllerTests
     public async Task CreateBooking_ReturnsConflict_WhenTimeOverlaps()
     {
         // Arrange
-        var controller = new BookingsController();
+        var controller = new BookingsController(TestDb.Create());
         var baseTime = DateTime.Now;
 
         // 1. Успішно бронюємо аудиторію "102" на 2 години

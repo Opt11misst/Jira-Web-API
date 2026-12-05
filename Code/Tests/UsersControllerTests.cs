@@ -11,7 +11,7 @@ public class UsersControllerTests
     public async Task Get_ReturnsOkResult()
     {
         // Arrange - ініціалізуємо контролер
-        var controller = new UsersController();
+        var controller = new UsersController(TestDb.Create());
 
         // Act - викликаємо метод Get
         var result = await controller.Get();
@@ -23,13 +23,13 @@ public class UsersControllerTests
     // Copilot, сгенерируй HttpDelete метод Delete, который принимает int id и возвращает NoContent()
 
     [Fact]
-    public void Delete_ReturnsNoContentResult()
+    public async Task Delete_ReturnsNoContentResult()
     {
         // Arrange - ініціалізуємо контролер
-        var controller = new UsersController();
+        var controller = new UsersController(TestDb.Create());
 
         // Act - викликаємо метод Delete
-        var result = controller.Delete(1);
+        var result = await controller.Delete(1);
 
         // Assert - перевіряємо, що результат є типом NoContentResult (статус 204)
         Assert.IsType<NoContentResult>(result);
@@ -39,7 +39,7 @@ public class UsersControllerTests
     public async Task Post_ReturnsCreatedResult_AndUserAppearsInList()
     {
         // Arrange - ініціалізуємо контролер і нового користувача
-        var controller = new UsersController();
+        var controller = new UsersController(TestDb.Create());
         var newUser = new User { Id = 100, Name = "New User" };
 
         // Act - створюємо користувача

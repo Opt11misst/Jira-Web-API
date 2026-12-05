@@ -1,0 +1,48 @@
+name: CI
+
+# Запускається на кожне створення / оновлення Pull Request у main
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build & Test (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore Code/JiraWebApi.slnx
+
+      - name: Build
+        run: dotnet build Code/JiraWebApi.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test Code/JiraWebApi.slnx --no-build -c Release --logger "console;verbosity=normal"
+
+  docker-build:
+    name: Docker image build
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Лише збираємо образ (без публікації), щоб перевірити Dockerfile
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: Code
+          file: Code/Api/Dockerfile
+          push: false
+          tags: jira-web-api:pr-${{ github.event.pull_request.number || 'manual' }}

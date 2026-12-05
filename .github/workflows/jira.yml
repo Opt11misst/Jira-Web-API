@@ -1,0 +1,71 @@
+name: Update Jira
+
+# Після злиття PR у main: коментар у Jira зі посиланням на PR (+ зміна статусу, якщо задано)
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  jira:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    env:
+      JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+      JIRA_DONE_STATUS: ${{ vars.JIRA_DONE_STATUS }}   # напр. "Готово" (необов'язково)
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      IMAGE: ghcr.io/${{ github.repository }}:latest
+    steps:
+      - name: Find Jira key (TT-123) in PR title / branch / body
+        id: key
+        run: |
+          KEY=$(printf '%s\n%s\n%s\n' "$PR_TITLE" "$PR_BRANCH" "$PR_BODY" | grep -oE '\bTT-[0-9]+' | head -n1 || true)
+          echo "key=$KEY" >> "$GITHUB_OUTPUT"
+          echo "Jira key: ${KEY:-<not found>}"
+
+      - name: Comment in Jira
+        if: steps.key.outputs.key != ''
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          IMAGE_LC=$(echo "$IMAGE" | tr '[:upper:]' '[:lower:]')
+          jq -n --arg url "$PR_URL" --arg num "$PR_NUMBER" --arg title "$PR_TITLE" --arg img "$IMAGE_LC" '{
+            body: { type: "doc", version: 1, content: [
+              { type: "paragraph", content: [
+                { type: "text", text: "Pull Request #\($num) злито в main: " },
+                { type: "text", text: $title, marks: [ { type: "link", attrs: { href: $url } } ] }
+              ]},
+              { type: "paragraph", content: [
+                { type: "text", text: "CI пройдено, Docker image опубліковано: \($img)" }
+              ]}
+            ]}
+          }' > body.json
+          curl -sS --fail-with-body -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            -H "Content-Type: application/json" -X POST \
+            --data @body.json "$JIRA_BASE_URL/rest/api/3/issue/$KEY/comment"
+
+      - name: Move issue to done status
+        if: steps.key.outputs.key != '' && env.JIRA_DONE_STATUS != ''
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          TID=$(curl -sS --fail-with-body -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            "$JIRA_BASE_URL/rest/api/3/issue/$KEY/transitions" \
+            | jq -r --arg s "$JIRA_DONE_STATUS" '.transitions[] | select(.to.name == $s) | .id' | head -n1)
+          if [ -z "$TID" ]; then
+            echo "::notice::Перехід у '$JIRA_DONE_STATUS' зараз недоступний для $KEY, статус не змінено"
+            exit 0
+          fi
+          curl -sS --fail-with-body -u "$JIRA_EMAIL:$JIRA_API_TOKEN" \
+            -H "Content-Type: application/json" -X POST \
+            --data "{\"transition\":{\"id\":\"$TID\"}}" \
+            "$JIRA_BASE_URL/rest/api/3/issue/$KEY/transitions"

@@ -13,7 +13,7 @@ public class BookingsControllerTests
     public async Task CreateBooking_ReturnsCreatedResult_WhenTimeIsFree()
     {
         // Arrange - створюємо контролер і тестове бронювання на 1 годину
-        var controller = new BookingsController();
+        var controller = new BookingsController(TestDb.Create());
         var newBooking = new Booking
         {
             ClassroomId = "101",
@@ -33,7 +33,7 @@ public class BookingsControllerTests
     public async Task GetSchedule_ReturnsBookings_ForSpecificClassroom()
     {
         // Arrange - створюємо контролер
-        var controller = new BookingsController();
+        var controller = new BookingsController(TestDb.Create());
         var roomId = "202b"; // Використовуємо унікальний номер, щоб тести не впливали один на одного
         var time = DateTime.Now.AddDays(1); // Беремо завтрашній день
 
@@ -56,7 +56,7 @@ public class BookingsControllerTests
     public async Task DeleteBooking_RemovesBooking_AndReturnsNoContent()
     {
         // Arrange - створюємо контролер і нове бронювання з ID
-        var controller = new BookingsController();
+        var controller = new BookingsController(TestDb.Create());
         var bookingId = System.Guid.NewGuid(); // Генеруємо унікальний ідентифікатор
 
         var newBooking = new Booking
@@ -79,7 +79,7 @@ public class BookingsControllerTests
     public async Task CreateMaintenanceBooking_ReturnsCreatedResult_AndHasMaintenanceFlag()
     {
         // Arrange - створюємо ремонтне бронювання на 3 дні
-        var controller = new BookingsController();
+        var controller = new BookingsController(TestDb.Create());
         var maintenanceBooking = new Booking
         {
             ClassroomId = "505e",
