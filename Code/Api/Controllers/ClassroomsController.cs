@@ -29,7 +29,11 @@ namespace Api.Controllers
             if (hasProjector.HasValue)
                 query = query.Where(c => c.HasProjector == hasProjector.Value);
 
-            return Ok(await query.ToListAsync());
+            var classrooms = await query.ToListAsync();
+            if (classrooms.Count == 0)
+                return NotFound("Аудиторій за заданими параметрами не знайдено.");
+
+            return Ok(classrooms);
         }
     }
 }

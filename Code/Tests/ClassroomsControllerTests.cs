@@ -45,6 +45,20 @@ public class ClassroomsControllerTests
     }
 
     [Fact]
+    public async Task Get_WhenNoClassroomsMatch_ReturnsNotFoundWithMessage()
+    {
+        using var db = TestDb.Create();
+        db.Classrooms.Add(new Classroom { Number = "101", Capacity = 30, HasProjector = false });
+        await db.SaveChangesAsync();
+        var controller = new ClassroomsController(db);
+
+        var result = await controller.Get(minCapacity: 40);
+
+        var notFoundResult = Assert.IsType<NotFoundObjectResult>(result);
+        Assert.Equal("Аудиторій за заданими параметрами не знайдено.", notFoundResult.Value);
+    }
+
+    [Fact]
     public async Task Get_WithoutHasProjector_ReturnsAllClassrooms()
     {
         using var db = TestDb.Create();
